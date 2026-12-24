@@ -399,7 +399,7 @@ export class App {
     const topbar = h(
       "header",
       { class: "topbar" },
-      tip(h("button", { class: "brand", onclick: () => void this.home.open(), "aria-label": "ホーム", "data-cmd": "home-brand" }, h("img", { class: "brand-logo", src: "/icon.svg", alt: "" }), "カタチラボ"), { title: "ホーム", text: "新規作成・最近のファイル・チュートリアル・学習の進み具合をまとめた画面を開きます。" }),
+      tip(h("button", { class: "brand", onclick: () => void this.home.open(), "aria-label": "ホーム", "data-cmd": "home-brand" }, h("img", { class: "brand-logo", src: `${import.meta.env.BASE_URL}icon.svg`, alt: "" }), "カタチラボ"), { title: "ホーム", text: "新規作成・最近のファイル・チュートリアル・学習の進み具合をまとめた画面を開きます。" }),
       tip(h("button", { class: "icon-btn", onclick: () => void this.home.open(), "aria-label": "ホーム", "data-cmd": "home" }, icon("home")), { title: "ホーム", text: "新規作成・最近のファイル・チュートリアル・学習の進み具合をまとめた画面を開きます。" }),
       tip(h("button", { class: "icon-btn", onclick: (e: MouseEvent) => this.fileMenu(e), "aria-label": "ファイル", "data-cmd": "file" }, icon("folder_open")), { title: "ファイル（新規・開く・保存・エクスポート）" }),
       tip(h("button", { class: "icon-btn", onclick: () => void this.sendToSlicer(), "aria-label": "スライサーに送る", "data-cmd": "slicer" }, icon("print")), { title: "スライサーに送る（3D プリント）", termId: "slicer", text: "いまのパーツを 3MF・STL などにして、Bambu Studio・OrcaSlicer・PrusaSlicer・Cura などのスライサーで直接開きます。" }),

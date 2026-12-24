@@ -299,7 +299,7 @@ export class Home {
         h(
           "header",
           { class: "home-head" },
-          h("img", { class: "home-logo", src: "/icon.svg", alt: "" }),
+          h("img", { class: "home-logo", src: `${import.meta.env.BASE_URL}icon.svg`, alt: "" }),
           h("div", { class: "home-title" }, h("h2", {}, "カタチラボ"), h("span", {}, `v${APP_VERSION}・作りながら学べる 3D CAD`)),
           h("div", { class: "grow" }),
           tip(h("button", { class: "icon-btn", "aria-label": "ホームを閉じる", "data-home": "close", onclick: () => this.close() }, icon("close")), { title: "ホームを閉じる", key: "Esc" }),

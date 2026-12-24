@@ -2,6 +2,10 @@
 
 SOLIDWORKS / Autodesk Fusion と同じ考え方で 3D モデルを作りながら、機能や用語を学べるパラメトリック CAD です。
 
+## ブラウザですぐ試す
+
+インストールしなくても、**https://dogken.github.io/katachi-lab/** を開くだけで使えます（Chrome・Edge がおすすめ。上書き保存などのファイル操作が使えます）。
+
 ## パソコンに入れる（いちばん簡単）
 
 [Releases](https://github.com/dogken/katachi-lab/releases/latest) から `KatachiLab_<版>_x64-setup.exe` をダウンロードして、ダブルクリックするだけです（Node.js や Rust は不要）。
