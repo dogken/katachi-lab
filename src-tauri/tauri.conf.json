@@ -1,0 +1,65 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "カタチラボ",
+  "mainBinaryName": "katachi-lab",
+  "version": "0.7.25",
+  "identifier": "com.dogken.katachilab",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "カタチラボ",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 640,
+        "center": true,
+        "maximized": true,
+        "resizable": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "dogken",
+    "copyright": "© 2026 dogken",
+    "category": "Education",
+    "shortDescription": "スケッチから、カタチが生まれる。学びながら使える 3D CAD",
+    "longDescription": "SOLIDWORKS や Fusion の考え方を、用語の解説・チュートリアル・演習問題で学びながら使えるパラメトリック 3D CAD です。",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "fileAssociations": [
+      {
+        "ext": ["mcad"],
+        "name": "KatachiLab.Part",
+        "description": "カタチラボ パーツ",
+        "role": "Editor",
+        "mimeType": "application/x-katachilab-part"
+      },
+      {
+        "ext": ["masm"],
+        "name": "KatachiLab.Assembly",
+        "description": "カタチラボ アセンブリ",
+        "role": "Editor",
+        "mimeType": "application/x-katachilab-assembly"
+      }
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Japanese"],
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

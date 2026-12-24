@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" width="760" height="200">
+  <!-- まなびCAD 横組みロゴ（シンボル + ワードマーク） -->
+  <svg x="20" y="20" width="160" height="160" viewBox="0 0 256 256">
+  <!-- まなびCAD: 立方体が角帽（卒業帽）をかぶった「学ぶ立体」 -->
+  <defs>
+    <linearGradient id="ma-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4C8DF0"/>
+      <stop offset="1" stop-color="#1F55B8"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#ma-bg)"/>
+  <!-- 立方体 -->
+  <g stroke="#0D2A5E" stroke-width="7" stroke-linejoin="round">
+    <path d="M66 118 L128 154 L128 226 L66 190 Z" fill="#E3EEFF"/>
+    <path d="M190 118 L128 154 L128 226 L190 190 Z" fill="#9CC0FA"/>
+  </g>
+  <!-- 角帽 -->
+  <path d="M88 112 L88 132 Q128 156 168 132 L168 112 Z" fill="#0D2A5E"/>
+  <path d="M128 50 L218 100 L128 150 L38 100 Z" fill="#14336E" stroke="#0D2A5E" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M128 64 L192 100 L128 136 L64 100 Z" fill="#1E4690"/>
+  <!-- タッセル（イエロー） -->
+  <g stroke="#FFD166" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M128 100 L206 108 L206 150"/>
+  </g>
+  <circle cx="128" cy="100" r="8" fill="#FFD166"/>
+  <path d="M198 148 L214 148 L218 172 L194 172 Z" fill="#FFD166"/>
+</svg>
+
+  <text x="206" y="98" font-family="'Noto Sans JP','Yu Gothic UI','Yu Gothic','Meiryo',sans-serif" font-size="76" font-weight="700" letter-spacing="2"><tspan fill="#1F55B8">まなび</tspan><tspan fill="#0D2A5E">CAD</tspan></text>
+  <rect x="210" y="132" width="44" height="6" rx="3" fill="#E8A800"/>
+  <text x="268" y="140" font-family="'Noto Sans JP','Yu Gothic UI','Yu Gothic','Meiryo',sans-serif" font-size="20" font-weight="700" letter-spacing="5" fill="#4A5F85">MANABI CAD</text>
+  <text x="210" y="180" font-family="'Noto Sans JP','Yu Gothic UI','Yu Gothic','Meiryo',sans-serif" font-size="22" font-weight="500" fill="#4A5F85">作りながら、3D CADを学ぶ。</text>
+</svg>

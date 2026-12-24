@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>Katachi Lab promo compositor</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+import { FPS, W, H, DURATION, TOTAL_FRAMES, SEG, K, beat } from "./timeline.mjs";
+
+const C = {
+  deep: "#005046", teal: "#00A88F", mint: "#B6FFEE", light: "#EEF8F5", coral: "#FF7A59", line: "#00382F",
+  bg: "#061E1B", bg2: "#0B2A26", text: "#F2FBF8", dim: "#7FB8AD",
+};
+const FONT = "'Noto Sans JP','Yu Gothic UI',sans-serif";
+const MONO = "'Cascadia Mono','Consolas','Noto Sans Mono',monospace";
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+
+// ---------- 画像 ----------
+const names = [
+  "a00-welcome", "a01-sketch-empty", ...Array.from({ length: 10 }, (_, i) => `a02-rect-${String(i + 1).padStart(2, "0")}`),
+  "a03-rect-done", "a04-dim1-place", "a05-dim1-typed", "a06-dim1-done", "a07-dim2-typed", "a08-full",
+  "b00-after-sketch", ...Array.from({ length: 16 }, (_, i) => `b01-extrude-${String(i).padStart(2, "0")}`), "b02-extrude-done",
+  "c00-gears-iso", ...Array.from({ length: 8 }, (_, i) => `c01-gears-${String(i).padStart(2, "0")}`),
+  "d00-asm-mated", "d01-asm-overlap", "d02-interference",
+  ...Array.from({ length: 8 }, (_, i) => `e01-explode-${String(i).padStart(2, "0")}`),
+  "f00-exercise-drawing", "f01-three-holes", "f02-fail", "f03-four-holes", "f04-pass",
+  "h00-model", "h01-drawing", "h02-section", "h03-detail-aim", "h04-detail",
+  "g10-map-all", ...Array.from({ length: 4 }, (_, i) => `g11-map-search-${i + 1}`),
+];
+const IMG = {};
+await Promise.all(names.map((n) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(IMG[n] = im); im.onerror = () => rej(new Error("image " + n)); im.src = `cap/${n}.png`; })));
+await document.fonts.load(`700 60px ${FONT}`);
+await document.fonts.load(`500 30px ${FONT}`);
+await document.fonts.load(`400 20px ${MONO}`);
+
+// ---------- ユーティリティ ----------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const eo3 = (t) => 1 - Math.pow(1 - clamp(t), 3);
+const eio3 = (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const eoBack = (t) => { t = clamp(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const span = (t, a, b) => clamp((t - a) / (b - a));
+const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+const pad2 = (n, l = 4) => String(n).padStart(l, "0");
+
+// ---------- 背景 ----------
+function dots(color, alpha, step = 40) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  for (let y = 20; y < H; y += step) for (let x = 20; x < W; x += step) { ctx.beginPath(); ctx.arc(x, y, 1.3, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
+function darkBg() {
+  const g = ctx.createRadialGradient(W * 0.62, H * 0.45, 100, W * 0.5, H * 0.5, 1400);
+  g.addColorStop(0, C.bg2); g.addColorStop(1, C.bg);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  dots(C.teal, 0.22);
+}
+function lightBg() {
+  const g = ctx.createRadialGradient(W * 0.5, H * 0.4, 100, W * 0.5, H * 0.5, 1400);
+  g.addColorStop(0, "#F6FFFC"); g.addColorStop(1, C.light);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  dots(C.teal, 0.16);
+}
+
+// ---------- HUD（フレーム番号など） ----------
+function hud(t, frame, light) {
+  const fg = light ? C.line : C.dim;
+  ctx.save();
+  ctx.globalAlpha = light ? 0.55 : 0.8;
+  ctx.fillStyle = fg;
+  ctx.font = `500 18px ${MONO}`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText("KATACHI LAB", 48, 40);
+  ctx.textAlign = "right";
+  ctx.fillText(`F${pad2(frame)}/${pad2(TOTAL_FRAMES)}`, W - 48, 40);
+  const s = Math.floor(t), cs = Math.floor((t - s) * 100);
+  ctx.fillText(`00:${pad2(s, 2)}.${pad2(cs, 2)}`, W - 48, H - 36);
+  ctx.textAlign = "left";
+  ctx.fillText("1920×1080  30fps", 48, H - 36);
+  // 進行バー
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = light ? "rgba(0,80,70,.15)" : "rgba(255,255,255,.08)";
+  ctx.fillRect(0, H - 4, W, 4);
+  ctx.fillStyle = C.coral;
+  ctx.fillRect(0, H - 4, W * (t / DURATION), 4);
+  ctx.restore();
+}
+
+// ---------- アプリの窓 ----------
+const WIN = { x: 560, y: 175, w: 1300, h: 731, r: 22 };
+function drawWindow(img, crop, alpha = 1, scale = 1, dest = WIN) {
+  // crop: {cx, cy, w}（元画像の座標）。高さは窓のアスペクトから決める
+  const asp = dest.w / dest.h;
+  let sw = crop.w, sh = sw / asp;
+  let sx = crop.cx - sw / 2, sy = crop.cy - sh / 2;
+  sx = clamp(sx, 0, W - sw); sy = clamp(sy, 0, H - sh);
+  const w = dest.w * scale, h = dest.h * scale, x = dest.x + (dest.w - w) / 2, y = dest.y + (dest.h - h) / 2;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 60; ctx.shadowOffsetY = 24;
+  ctx.fillStyle = "#fff";
+  rr(x, y, w, h, dest.r); ctx.fill();
+  ctx.shadowColor = "transparent";
+  rr(x, y, w, h, dest.r); ctx.clip();
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.5;
+  ctx.strokeStyle = "rgba(182,255,238,.35)"; ctx.lineWidth = 1.5;
+  rr(x + 0.75, y + 0.75, w - 1.5, h - 1.5, dest.r); ctx.stroke();
+  ctx.restore();
+  return { x, y, w, h, sx, sy, sw, sh, scale: w / sw };
+}
+// 元画像の座標 → 画面座標
+const toScreen = (win, px, py) => [win.x + (px - win.sx) * win.scale, win.y + (py - win.sy) * win.scale];
+const seq = (arr, t, a, b, ease = (v) => v) => arr[Math.min(arr.length - 1, Math.floor(ease(span(t, a, b)) * arr.length))];
+const camLerp = (a, b, t) => ({ cx: lerp(a.cx, b.cx, t), cy: lerp(a.cy, b.cy, t), w: lerp(a.w, b.w, t) });
+
+// ---------- 左カラムのテロップ ----------
+function wrapLines(text) { return text.split("\n"); }
+function caption(t, { index, label, lines, start, end, sub, subColor, accent }) {
+  const a = span(t, start, start + 0.4), o = 1 - span(t, end - 0.25, end);
+  if (a <= 0 || o <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = a * o;
+  const x = 84, y0 = 250 + (1 - eo3(a)) * 30;
+  ctx.font = `600 20px ${MONO}`; ctx.fillStyle = C.coral; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  ctx.fillText(`${index}  /  ${label}`, x, y0);
+  // 下線（伸びる）
+  ctx.fillStyle = C.coral; ctx.fillRect(x, y0 + 16, 56 * eo3(span(t, start + 0.1, start + 0.6)), 4);
+  ctx.font = `700 64px ${FONT}`;
+  let y = y0 + 110;
+  for (const ln of lines) {
+    let cx = x;
+    for (const part of ln) { // part: {t, c}
+      ctx.fillStyle = part.c || C.text;
+      ctx.fillText(part.t, cx, y);
+      cx += ctx.measureText(part.t).width;
+    }
+    y += 84;
+  }
+  if (sub) {
+    const sa = span(t, sub.at, sub.at + 0.35);
+    if (sa > 0) {
+      ctx.globalAlpha = a * o * sa;
+      const yy = y + 10 + (1 - eo3(sa)) * 16;
+      ctx.font = `500 26px ${FONT}`;
+      ctx.fillStyle = subColor || C.dim;
+      for (let i = 0; i < sub.lines.length; i++) ctx.fillText(sub.lines[i], x, yy + i * 38);
+    }
+  }
+  ctx.restore();
+}
+function pill(x, y, text, { bg = C.deep, fg = "#fff", size = 28, alpha = 1, scale = 1, ring = 0 } = {}) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = ctx.measureText(text).width + size * 1.6, h = size * 1.9;
+  ctx.translate(x, y); ctx.scale(scale, scale);
+  if (ring > 0) { ctx.strokeStyle = C.coral; ctx.lineWidth = 3; ctx.globalAlpha = alpha * (1 - ring); rr(-w / 2 - 14 * ring - 6, -h / 2 - 14 * ring - 6, w + 28 * ring + 12, h + 28 * ring + 12, h); ctx.stroke(); ctx.globalAlpha = alpha; }
+  ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+  ctx.fillStyle = bg; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.fillStyle = fg; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, 0, 2);
+  ctx.restore();
+}
+function chipRow(t, x, y, items, current) {
+  ctx.save();
+  let cx = x;
+  for (let i = 0; i < items.length; i++) {
+    const on = i === current;
+    ctx.font = `${on ? 700 : 500} 24px ${FONT}`;
+    const w = ctx.measureText(items[i]).width + 34, h = 44;
+    ctx.fillStyle = on ? C.coral : "rgba(255,255,255,.06)";
+    ctx.strokeStyle = on ? C.coral : "rgba(182,255,238,.3)"; ctx.lineWidth = 1.5;
+    rr(cx, y, w, h, 22); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = on ? "#1E0E08" : C.dim; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(items[i], cx + 17, y + h / 2 + 1);
+    cx += w + 12;
+    if (cx > 520) { cx = x; y += h + 12; }
+  }
+  ctx.restore();
+}
+
+// ---------- 0. つかみ：ターミナル ----------
+function hook(t) {
+  const s = SEG.hook;
+  const inA = eo3(span(t, 0.05, 0.5));
+  const outA = span(t, s.end - 0.3, s.end);
+  const scale = lerp(0.96, 1, inA) * lerp(1, 1.06, eio3(outA));
+  const alpha = inA * (1 - outA);
+  const w = 1160, h = 380, x = (W - w) / 2, y = (H - h) / 2 - 20;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(W / 2, H / 2); ctx.scale(scale, scale); ctx.translate(-W / 2, -H / 2);
+  ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 80; ctx.shadowOffsetY = 30;
+  ctx.fillStyle = "#0A2622"; rr(x, y, w, h, 20); ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = "rgba(182,255,238,.25)"; ctx.lineWidth = 1.5; rr(x, y, w, h, 20); ctx.stroke();
+  // タイトルバー
+  ctx.fillStyle = "rgba(255,255,255,.04)"; rr(x, y, w, 52, [20, 20, 0, 0]); ctx.fill();
+  for (const [i, col] of [[0, C.coral], [1, "#F5C26B"], [2, C.teal]]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + 28 + i * 26, y + 26, 7, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = C.dim; ctx.font = `500 17px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("katachi-lab — promo.sh", x + w / 2, y + 26);
+  // 打ち込み
+  const n = clamp(Math.floor((t - K.typeStart) / K.typeStep), 0, K.hookText.length);
+  const typed = K.hookText.slice(0, n);
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.font = `600 40px ${MONO}`; ctx.fillStyle = C.teal;
+  ctx.fillText("$", x + 48, y + 150);
+  ctx.font = `700 44px ${FONT}`; ctx.fillStyle = C.text;
+  ctx.fillText(typed, x + 92, y + 150);
+  const tw = ctx.measureText(typed).width;
+  const blink = (t < K.typeStart || n >= K.hookText.length) ? Math.floor(t * 2.2) % 2 === 0 : true;
+  if (blink) { ctx.fillStyle = C.coral; ctx.fillRect(x + 100 + tw, y + 150 - 38, 22, 46); }
+  // 2 行目：答えがプロンプトに出る
+  const done = K.typeStart + K.hookText.length * K.typeStep;
+  const l2 = span(t, done + 0.35, done + 0.65);
+  if (l2 > 0) {
+    ctx.globalAlpha = alpha * l2;
+    ctx.font = `500 26px ${MONO}`; ctx.fillStyle = C.dim;
+    ctx.fillText("> まず、四角をひとつ描いてみる。", x + 48, y + 225 + (1 - eo3(l2)) * 10);
+    ctx.font = `500 22px ${MONO}`; ctx.fillStyle = "rgba(127,184,173,.55)";
+    ctx.fillText("katachi-lab  --tutorial  --learn-panel  --grading", x + 48, y + 290);
+  }
+  ctx.restore();
+}
+
+// ---------- 1. スケッチ ----------
+function sketch(t) {
+  const s = SEG.sketch;
+  const inA = eo3(span(t, s.start, s.start + 0.45));
+  const scale = lerp(0.94, 1, inA);
+  let img;
+  if (t < K.rectStart) img = IMG["a01-sketch-empty"];
+  else if (t < K.rectEnd) img = seq(names.filter((n) => n.startsWith("a02-")).map((n) => IMG[n]), t, K.rectStart, K.rectEnd, eio3);
+  else if (t < K.dim1Place) img = IMG["a03-rect-done"];
+  else if (t < K.dim1Typed) img = IMG["a04-dim1-place"];
+  else if (t < K.dim1Done) img = IMG["a05-dim1-typed"];
+  else if (t < K.dim2Typed) img = IMG["a06-dim1-done"];
+  else if (t < K.fullDefined) img = IMG["a07-dim2-typed"];
+  else img = IMG["a08-full"];
+  // 縦はリボン（〜y140）とスナックバー（y985〜）の間に収める
+  const camA = { cx: 1180, cy: 560, w: 1500 }, camB = { cx: 1180, cy: 545, w: 1400 }, camC = { cx: 1120, cy: 540, w: 1240 };
+  let cam = camLerp(camA, camB, eio3(span(t, s.start, K.rectEnd)));
+  cam = camLerp(cam, camC, eio3(span(t, K.dim1Place, K.fullDefined + 0.3)));
+  const win = drawWindow(img, cam, inA, scale);
+  caption(t, {
+    index: "01", label: "SKETCH", start: s.start + 0.15, end: s.end,
+    lines: [[{ t: "描いて、" }]],
+    sub: { at: K.dim1Place, lines: ["四角を描いて、寸法を入れる。", "線が黒くなれば ＝ 完全定義"] },
+  });
+  // 完全定義のピル（線が黒くなった瞬間）
+  if (t >= K.fullDefined) {
+    const p = span(t, K.fullDefined, K.fullDefined + 0.5);
+    const [px, py] = toScreen(win, 1125, 700);
+    pill(px, py + 30, "🔒 完全定義", { bg: C.deep, size: 30, alpha: Math.min(1, p * 2), scale: eoBack(p), ring: span(t, K.fullDefined, K.fullDefined + 0.9) });
+  }
+}
+
+// ---------- 2. 押し出し ----------
+function extrude(t) {
+  const s = SEG.extrude;
+  let img;
+  if (t < K.extrudeRiseStart) img = IMG["b00-after-sketch"];
+  else if (t < K.extrudeRiseEnd) img = seq(names.filter((n) => n.startsWith("b01-")).map((n) => IMG[n]), t, K.extrudeRiseStart, K.extrudeRiseEnd, eio3);
+  else img = IMG["b02-extrude-done"];
+  const fade = span(t, s.start, s.start + 0.3);
+  if (fade < 1) sketchStill();
+  // 左のプロパティパネル（距離の入力欄）が丸ごと入るように、左端は 0 のまま少しだけ寄る
+  const camA = { cx: 790, cy: 585, w: 1580 }, camB = { cx: 770, cy: 580, w: 1540 };
+  const cam = camLerp(camA, camB, eio3(span(t, K.extrudeRiseStart, s.end)));
+  drawWindow(img, cam, fade);
+  const tl = t >= K.tagline;
+  caption(t, {
+    index: "02", label: "EXTRUDE", start: s.start + 0.1, end: tl ? K.tagline : s.end,
+    lines: [[{ t: "押し出して、" }]],
+    sub: { at: K.extrudeRiseStart, lines: ["距離を入れると、", "平らなスケッチが立体に。"] },
+  });
+  if (tl) caption(t, {
+    index: "02", label: "EXTRUDE", start: K.tagline, end: s.end,
+    lines: [[{ t: "スケッチから、" }], [{ t: "カタチ", c: C.coral }, { t: "が" }], [{ t: "生まれる。" }]],
+  });
+  function sketchStill() { drawWindow(IMG["a08-full"], { cx: 1120, cy: 540, w: 1240 }, 1 - fade); }
+}
+
+// ---------- 3. 高速カット ----------
+function cuts(t) {
+  const s = SEG.cuts;
+  let img, cam, cur, cutT;
+  if (t < K.cutInterf) {
+    cutT = K.cutGears; cur = 0;
+    img = seq(names.filter((n) => n.startsWith("c01-")).map((n) => IMG[n]), t, K.cutGears, K.cutInterf, (v) => v);
+    cam = camLerp({ cx: 910, cy: 600, w: 1320 }, { cx: 910, cy: 600, w: 1180 }, span(t, K.cutGears, K.cutInterf));
+  } else if (t < K.cutExplode) {
+    cutT = K.cutInterf; cur = 1;
+    img = t < K.interfRed ? IMG["d01-asm-overlap"] : IMG["d02-interference"];
+    cam = camLerp({ cx: 1030, cy: 620, w: 1500 }, { cx: 1030, cy: 620, w: 1460 }, span(t, K.cutInterf, K.cutExplode));
+  } else {
+    cutT = K.cutExplode; cur = 2;
+    img = seq(names.filter((n) => n.startsWith("e01-")).map((n) => IMG[n]), t, K.cutExplode, s.end, eio3);
+    cam = camLerp({ cx: 1000, cy: 600, w: 1400 }, { cx: 1000, cy: 600, w: 1320 }, span(t, K.cutExplode, s.end));
+  }
+  const pop = lerp(1.025, 1, eo3(span(t, cutT, cutT + 0.3)));
+  const win = drawWindow(img, cam, 1, pop);
+  caption(t, {
+    index: "03", label: "GEAR · ASSEMBLY", start: s.start + 0.05, end: s.end,
+    lines: [[{ t: "歯車も、" }], [{ t: "組み立ても。" }]],
+  });
+  const ca = eo3(span(t, s.start + 0.4, s.start + 0.8));
+  ctx.save(); ctx.globalAlpha = ca;
+  chipRow(t, 84, 540, ["歯車（インボリュート）", "干渉チェック", "分解図"], cur);
+  ctx.restore();
+  // 干渉の赤が出た瞬間に赤いリング
+  if (cur === 1 && t >= K.interfRed) {
+    const p = span(t, K.interfRed, K.interfRed + 0.7);
+    const [px, py] = toScreen(win, 905, 600);
+    ctx.save(); ctx.globalAlpha = 1 - p; ctx.strokeStyle = "#E53935"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.ellipse(px, py, 260 * (0.7 + p * 0.5) * win.scale, 160 * (0.7 + p * 0.5) * win.scale, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+}
+
+// ---------- 4. 演習と採点 ----------
+function exercise(t) {
+  const s = SEG.exercise;
+  let img, cam;
+  const camWide = { cx: 1235, cy: 525, w: 1350 }, camCard = { cx: 1400, cy: 560, w: 1100 };
+  if (t < K.exFail) { img = IMG["f01-three-holes"]; cam = camWide; }
+  else if (t < K.exFourHoles) { img = IMG["f02-fail"]; cam = camLerp(camWide, camCard, eio3(span(t, K.exFail, K.exFail + 0.6))); }
+  else if (t < K.exPass) { img = IMG["f03-four-holes"]; cam = camLerp(camCard, camWide, eio3(span(t, K.exFourHoles, K.exFourHoles + 0.4))); }
+  else { img = IMG["f04-pass"]; cam = camLerp(camWide, camCard, eio3(span(t, K.exPass, K.exPass + 0.7))); }
+  const pop = lerp(1.025, 1, eo3(span(t, s.start, s.start + 0.3)));
+  const win = drawWindow(img, cam, 1, pop);
+  caption(t, {
+    index: "05", label: "EXERCISE", start: s.start + 0.05, end: s.end,
+    lines: [[{ t: "図面を見て" }], [{ t: "作って、" }], [{ t: "採点。" }]],
+  });
+  // もう少し → 合格！
+  if (t >= K.exFail && t < K.exPass) {
+    const p = span(t, K.exFail + 0.2, K.exFail + 0.5);
+    pill(300, 640, "もう少し…", { bg: "#B3261E", size: 30, alpha: p, scale: eoBack(p) });
+  }
+  if (t >= K.exPass) {
+    const p = span(t, K.exPass + 0.1, K.exPass + 0.55);
+    pill(300, 640, "合格！", { bg: C.coral, fg: "#1E0E08", size: 44, alpha: Math.min(1, p * 2), scale: eoBack(p), ring: span(t, K.exPass + 0.1, K.exPass + 1.0) });
+    // 紙吹雪っぽい点
+    const q = span(t, K.exPass + 0.1, K.exPass + 1.4);
+    ctx.save();
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2 + i * 0.37, r = 60 + eo3(q) * (120 + (i % 5) * 30);
+      ctx.globalAlpha = (1 - q) * 0.9; ctx.fillStyle = [C.coral, C.mint, C.teal, "#F5C26B"][i % 4];
+      ctx.beginPath(); ctx.arc(300 + Math.cos(a) * r, 640 + Math.sin(a) * r * 0.7 + q * 40, 5 - q * 2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+// ---------- 3b. 図面：3D → 図面 → 断面 A-A → 詳細図 ----------
+function drawing(t) {
+  const s = SEG.drawing;
+  const camModel = { cx: 900, cy: 600, w: 1300 };
+  const camSheet = { cx: 960, cy: 548, w: 1720 };
+  const camSec = { cx: 820, cy: 560, w: 1500 };
+  const camDet = { cx: 1080, cy: 470, w: 1460 };
+  const pop = lerp(1.025, 1, eo3(span(t, s.start, s.start + 0.3)));
+  if (t < K.drawSheet) {
+    drawWindow(IMG["h00-model"], camLerp(camModel, { ...camModel, w: 1240 }, span(t, s.start, K.drawSheet)), 1, pop);
+  } else {
+    // 3D から図面へ：クロスフェード＋少し引く
+    const x = eo3(span(t, K.drawSheet, K.drawSheet + 0.45));
+    if (x < 1) drawWindow(IMG["h00-model"], camModel, 1, lerp(1, 0.97, x));
+    let img, cam;
+    if (t < K.drawSection) { img = IMG["h01-drawing"]; cam = camSheet; }
+    else if (t < K.drawDetailAim) { img = IMG["h02-section"]; cam = camLerp(camSheet, camSec, eio3(span(t, K.drawSection, K.drawSection + 0.6))); }
+    else if (t < K.drawDetail) { img = IMG["h03-detail-aim"]; cam = camLerp(camSec, camDet, eio3(span(t, K.drawDetailAim, K.drawDetail + 0.4))); }
+    else { img = IMG["h04-detail"]; cam = camLerp(camSec, camDet, eio3(span(t, K.drawDetailAim, K.drawDetail + 0.4))); }
+    const win = drawWindow(img, cam, x, lerp(1.03, 1, x));
+    // 断面のハッチングが出た瞬間：コーラルの枠
+    if (t >= K.drawSection && t < K.drawDetailAim) {
+      const p = span(t, K.drawSection + 0.1, K.drawSection + 0.5);
+      const [x0, y0] = toScreen(win, 470, 455), [x1, y1] = toScreen(win, 770, 730);
+      ctx.save(); ctx.globalAlpha = p * (1 - span(t, K.drawDetailAim - 0.3, K.drawDetailAim));
+      ctx.strokeStyle = C.coral; ctx.lineWidth = 4; rr(x0, y0, x1 - x0, y1 - y0, 14); ctx.stroke(); ctx.restore();
+    }
+    if (t >= K.drawDetail) {
+      const p = span(t, K.drawDetail, K.drawDetail + 0.5);
+      const [px, py] = toScreen(win, 1380, 245);
+      ctx.save(); ctx.globalAlpha = 1 - p; ctx.strokeStyle = C.coral; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(px, py, (90 + p * 60) * win.scale, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+  }
+  caption(t, {
+    index: "04", label: "DRAWING", start: s.start + 0.05, end: s.end,
+    lines: [[{ t: "図面も、" }], [{ t: "そのまま。" }]],
+  });
+  const ca = eo3(span(t, K.drawSheet, K.drawSheet + 0.4));
+  ctx.save(); ctx.globalAlpha = ca;
+  chipRow(t, 84, 540, ["三面図・寸法", "断面図", "詳細図"], t < K.drawSection ? 0 : t < K.drawDetail ? 1 : 2);
+  ctx.restore();
+}
+
+// ---------- 4b. 用語対応表 ----------
+function terms(t) {
+  const s = SEG.terms;
+  const camWide = { cx: 1180, cy: 560, w: 1500 }, camPanel = { cx: 1400, cy: 500, w: 1100 };
+  let img;
+  if (t < K.termsType) img = IMG["g10-map-all"];
+  else img = seq([1, 2, 3, 4].map((i) => IMG[`g11-map-search-${i}`]), t, K.termsType, K.termsHit);
+  const cam = camLerp(camWide, camPanel, eio3(span(t, K.termsZoom, K.termsZoom + 0.8)));
+  const pop = lerp(1.025, 1, eo3(span(t, s.start, s.start + 0.3)));
+  const win = drawWindow(img, cam, 1, pop);
+  caption(t, {
+    index: "06", label: "TERMS", start: s.start + 0.05, end: s.end,
+    lines: [[{ t: "本物のCADの" }], [{ t: "言葉も、" }], [{ t: "いっしょに。" }]],
+  });
+  // 「押し出し」の行が出たら、その行を囲んで SW / Fusion の名前を強調
+  if (t >= K.termsHit) {
+    const p = eo3(span(t, K.termsHit, K.termsHit + 0.4));
+    const [x0, y0] = toScreen(win, 1556, 502), [x1, y1] = toScreen(win, 1904, 546);
+    ctx.save(); ctx.globalAlpha = p; ctx.strokeStyle = C.coral; ctx.lineWidth = 4;
+    rr(x0 - 6, y0 - 6, (x1 - x0) + 12, (y1 - y0) + 12, 12); ctx.stroke(); ctx.restore();
+    const q1 = span(t, K.termsHit + 0.25, K.termsHit + 0.6), q2 = span(t, K.termsHit + 0.5, K.termsHit + 0.85);
+    const row = (y, q, who, name) => {
+      if (q <= 0) return;
+      ctx.save(); ctx.globalAlpha = q; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+      const x = 84 + (1 - eo3(q)) * -20;
+      ctx.font = `600 22px ${MONO}`; ctx.fillStyle = C.dim; ctx.fillText(who, x, y);
+      ctx.font = `700 34px ${FONT}`; ctx.fillStyle = C.text; ctx.fillText(name, x, y + 44);
+      ctx.restore();
+    };
+    row(690, q1, "SOLIDWORKS", "押し出しボス/ベース");
+    row(800, q2, "Fusion", "押し出し");
+  }
+}
+
+// ---------- 5. ロゴ ----------
+function iconKatachi(x, y, size, { floor = 1, cube = 1, arrow = 1, bg = 1 } = {}) {
+  // アイコン SVG（viewBox 256）を canvas で描く。cube: 0→1 で床からせり上がる
+  const k = size / 256;
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(k, k);
+  if (bg > 0) {
+    ctx.globalAlpha = bg;
+    const g = ctx.createLinearGradient(8, 8, 248, 248); g.addColorStop(0, C.teal); g.addColorStop(1, C.deep);
+    ctx.fillStyle = g; rr(8, 8, 240, 240, 56); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (floor > 0) {
+    ctx.globalAlpha = floor;
+    ctx.beginPath(); ctx.moveTo(34, 178); ctx.lineTo(120, 128); ctx.lineTo(206, 178); ctx.lineTo(120, 228); ctx.closePath();
+    ctx.fillStyle = "rgba(127,245,220,.22)"; ctx.fill();
+    ctx.setLineDash([12, 9]); ctx.lineWidth = 6; ctx.strokeStyle = C.mint; ctx.lineJoin = "round"; ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
+  if (cube > 0) {
+    const hgt = 68 * cube, yb = 178, yt = yb - hgt; // 底面の菱形の中心 y=178、上面は 110
+    ctx.lineWidth = 7; ctx.lineJoin = "round"; ctx.strokeStyle = C.line;
+    // 左側面
+    ctx.beginPath(); ctx.moveTo(66, yt); ctx.lineTo(120, yt + 31); ctx.lineTo(120, yb + 31); ctx.lineTo(66, yb); ctx.closePath(); ctx.fillStyle = "#A6F2E0"; ctx.fill(); ctx.stroke();
+    // 右側面
+    ctx.beginPath(); ctx.moveTo(174, yt); ctx.lineTo(120, yt + 31); ctx.lineTo(120, yb + 31); ctx.lineTo(174, yb); ctx.closePath(); ctx.fillStyle = "#4FD1B6"; ctx.fill(); ctx.stroke();
+    // 上面
+    ctx.beginPath(); ctx.moveTo(66, yt); ctx.lineTo(120, yt - 31); ctx.lineTo(174, yt); ctx.lineTo(120, yt + 31); ctx.closePath(); ctx.fillStyle = "#FFFFFF"; ctx.fill(); ctx.stroke();
+  }
+  if (arrow > 0) {
+    ctx.strokeStyle = C.coral; ctx.lineWidth = 11; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const top = 150 - 88 * arrow;
+    ctx.beginPath(); ctx.moveTo(212, 150); ctx.lineTo(212, top); ctx.stroke();
+    if (arrow > 0.6) {
+      const a = span(arrow, 0.6, 1);
+      ctx.beginPath(); ctx.moveTo(212 - 18 * a, 60 + 22 * a); ctx.lineTo(212, 60); ctx.lineTo(212 + 18 * a, 60 + 22 * a); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function logo(t) {
+  const s = SEG.logo;
+  const floor = eo3(span(t, K.logoFloor, K.logoFloor + 0.35));
+  const cube = eo3(span(t, K.logoCube, K.logoCube + 0.7));
+  const arrow = eo3(span(t, K.logoArrow, K.logoArrow + 0.35));
+  const word = eo3(span(t, K.logoWord, K.logoWord + 0.45));
+  const tag = eo3(span(t, K.logoTagline, K.logoTagline + 0.45));
+  const chips = eo3(span(t, K.logoChips, K.logoChips + 0.45));
+  // 全体のレイアウト（ロゴ SVG と同じ比率）：アイコン 300px、右にワードマーク
+  const size = 320;
+  const totalW = size + 36 + 560, x0 = (W - totalW) / 2 + (1 - word) * 120, y0 = (H - size) / 2 - 60;
+  const slide = (1 - word) * 40;
+  // 床のフェードイン前はアイコンの背景も薄く
+  const bg = eo3(span(t, K.logoFloor - 0.1, K.logoFloor + 0.4));
+  ctx.save();
+  ctx.shadowColor = "rgba(0,80,70,.25)"; ctx.shadowBlur = 50 * bg; ctx.shadowOffsetY = 18 * bg;
+  iconKatachi(x0, y0, size, { floor, cube, arrow, bg });
+  ctx.restore();
+  // ワードマーク
+  const wx = x0 + size + 36;
+  ctx.save();
+  ctx.globalAlpha = word; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  ctx.font = `700 118px ${FONT}`;
+  ctx.fillStyle = "#00806F"; ctx.fillText("カタチ", wx + slide, y0 + 128);
+  const w1 = ctx.measureText("カタチ").width;
+  ctx.fillStyle = "#00483F"; ctx.fillText("ラボ", wx + slide + w1, y0 + 128);
+  ctx.fillStyle = C.coral; ctx.fillRect(wx + 6, y0 + 170, 70 * word, 9);
+  ctx.font = `700 30px ${FONT}`; ctx.fillStyle = "#3F6D66";
+  ctx.letterSpacing = "7px"; ctx.fillText("KATACHI LAB", wx + 96, y0 + 182); ctx.letterSpacing = "0px";
+  ctx.restore();
+  // キャッチコピー
+  ctx.save();
+  ctx.globalAlpha = tag; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.font = `500 40px ${FONT}`;
+  ctx.fillStyle = "#3F6D66";
+  ctx.fillText("スケッチから、", wx + 6, y0 + 262 + (1 - tag) * 16);
+  const t1 = ctx.measureText("スケッチから、").width;
+  ctx.fillStyle = C.coral; ctx.font = `700 40px ${FONT}`;
+  ctx.fillText("カタチ", wx + 6 + t1, y0 + 262 + (1 - tag) * 16);
+  const t2 = ctx.measureText("カタチ").width;
+  ctx.fillStyle = "#3F6D66"; ctx.font = `500 40px ${FONT}`;
+  ctx.fillText("が生まれる。", wx + 6 + t1 + t2, y0 + 262 + (1 - tag) * 16);
+  ctx.restore();
+  // チップ：無料 ／ Windows・ブラウザで ／ 学習パネル・自動採点
+  ctx.save();
+  ctx.globalAlpha = chips;
+  const items = ["無料", "Windows ・ ブラウザで", "解説パネル ・ 自動採点"];
+  let cx = (W - 0) / 2, total = 0;
+  ctx.font = `700 26px ${FONT}`;
+  const ws = items.map((s) => ctx.measureText(s).width + 44);
+  total = ws.reduce((a, b) => a + b, 0) + 16 * (items.length - 1);
+  cx = (W - total) / 2;
+  const cy = y0 + size + 90 + (1 - chips) * 16;
+  for (let i = 0; i < items.length; i++) {
+    ctx.fillStyle = i === 0 ? C.deep : "rgba(0,80,70,.08)";
+    ctx.strokeStyle = i === 0 ? C.deep : "rgba(0,80,70,.35)"; ctx.lineWidth = 1.5;
+    rr(cx, cy, ws[i], 50, 25); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = i === 0 ? "#fff" : C.deep; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(items[i], cx + 22, cy + 26);
+    cx += ws[i] + 16;
+  }
+  ctx.restore();
+  // 商標の注記（小さく）
+  const nt = eo3(span(t, K.logoNotice, K.logoNotice + 0.4));
+  ctx.save();
+  ctx.globalAlpha = nt * 0.85; ctx.fillStyle = "#3F6D66"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = `500 17px ${FONT}`;
+  ctx.fillText("SOLIDWORKS は Dassault Systèmes、Autodesk Fusion は Autodesk, Inc.、Windows は Microsoft Corporation の商標または登録商標です。", W / 2, H - 100);
+  ctx.fillText("カタチラボはこれらの企業とは関係がなく、用語の対応を学習用に示しています。", W / 2, H - 74);
+  ctx.restore();
+}
+
+// ---------- フレーム描画 ----------
+window.renderAt = function (t) {
+  t = Math.max(0, Math.min(DURATION, t));
+  const frame = Math.round(t * FPS);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  const wipe = span(t, K.logoWipe, K.logoWipe + 0.55);
+  darkBg();
+  if (t < SEG.sketch.start) hook(t);
+  else if (t < SEG.extrude.start) sketch(t);
+  else if (t < SEG.cuts.start) extrude(t);
+  else if (t < SEG.drawing.start) cuts(t);
+  else if (t < SEG.exercise.start) drawing(t);
+  else if (t < SEG.terms.start) exercise(t);
+  else if (t < K.logoWipe + 0.55) terms(t);
+  if (wipe > 0) {
+    // 円のワイプで明るい背景へ
+    ctx.save();
+    const r = eio3(wipe) * 1250;
+    ctx.beginPath(); ctx.arc(W * 0.5, H * 0.5, r, 0, Math.PI * 2); ctx.clip();
+    lightBg();
+    ctx.restore();
+    // 縁のティールのリング
+    if (wipe < 1) { ctx.save(); ctx.strokeStyle = C.teal; ctx.lineWidth = 14; ctx.globalAlpha = 1 - wipe; ctx.beginPath(); ctx.arc(W * 0.5, H * 0.5, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+    logo(t);
+  }
+  hud(t, frame, wipe >= 0.5);
+};
+window.__ready = true;
+// プレビュー用：?t=秒 を付けて開くとその時刻を描く。無ければ再生する
+const q = new URLSearchParams(location.search);
+if (q.has("t")) renderAt(Number(q.get("t")));
+else if (!q.has("noplay")) { const t0 = performance.now(); (function loop() { renderAt(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+[package]
+name = "katachi-lab"
+version = "0.7.25"
+description = "カタチラボ：学びながら使えるパラメトリック 3D CAD（デスクトップ版）"
+authors = ["dogken"]
+license = "MIT"
+repository = ""
+edition = "2024"
+rust-version = "1.90"
+
+[lib]
+name = "katachi_lab_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.4", features = [] }
+
+[dependencies]
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+tauri = { version = "2.12.5", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+
+[profile.release]
+# 配布用：サイズを小さく
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- いろはCAD: 3つの面 = い・ろ・は（スケッチ・フィーチャー・アセンブリ）の3つの基本 -->
+  <defs>
+    <linearGradient id="ir-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3D4FC4"/>
+      <stop offset="1" stop-color="#1C2470"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#ir-bg)"/>
+  <g stroke="#141A52" stroke-width="7" stroke-linejoin="round">
+    <path d="M128 52 L200 94 L128 136 L56 94 Z" fill="#FFFFFF"/>
+    <path d="M56 94 L128 136 L128 216 L56 174 Z" fill="#BAC3FF"/>
+    <path d="M200 94 L128 136 L128 216 L200 174 Z" fill="#7C8CF2"/>
+  </g>
+  <!-- 寸法線（アンバー） -->
+  <g stroke="#FFC233" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M38 180 L38 200 M38 190 L104 228 M104 218 L104 238"/>
+  </g>
+  <circle cx="200" cy="94" r="13" fill="#FFC233" stroke="#141A52" stroke-width="6"/>
+</svg>

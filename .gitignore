@@ -1,0 +1,17 @@
+﻿node_modules/
+dist/
+test-results/
+playwright-report/
+# テストのたびに作り直されるスクショ
+screenshots/
+# 動画づくりの途中ファイル（連番画像など。数百MBになる）
+branding-proposals/promo/video/frames/
+branding-proposals/promo/video/preview/
+branding-proposals/promo/video/check/
+
+# 公開しないもの（手元だけに置く）
+products/
+feedback/
+handoff.md
+# インストーラーは GitHub の Releases に置く
+installer/

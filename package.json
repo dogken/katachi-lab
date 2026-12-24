@@ -1,0 +1,44 @@
+{
+  "name": "katachi-lab",
+  "version": "0.7.25",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "学びながら使えるパラメトリック3D CAD",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test:kernel": "tsx scripts/test-kernel.ts",
+    "test:e2e": "node scripts/e2e-tutorial.mjs && node scripts/e2e-features.mjs && node scripts/e2e-advanced.mjs && node scripts/e2e-tutorials2.mjs && node scripts/e2e-assembly.mjs && node scripts/e2e-trackpad.mjs && node scripts/e2e-files.mjs && node scripts/e2e-asmref.mjs && node scripts/e2e-hole.mjs && node scripts/e2e-refgeom.mjs && node scripts/e2e-sketchtools.mjs && node scripts/e2e-config-gear.mjs && node scripts/e2e-mates.mjs && node scripts/e2e-inspect.mjs && node scripts/e2e-drawing2.mjs && node scripts/e2e-learn2.mjs && node scripts/e2e-treeview.mjs && node scripts/e2e-stl.mjs && node scripts/e2e-motion.mjs && node scripts/e2e-v03.mjs && node scripts/e2e-v031.mjs && node scripts/e2e-v032.mjs && node scripts/e2e-v04.mjs && node scripts/e2e-v041.mjs && node scripts/e2e-v042.mjs && node scripts/e2e-v043.mjs && node scripts/e2e-v05.mjs && node scripts/e2e-v06.mjs && node scripts/e2e-v061.mjs && node scripts/e2e-v062.mjs && node scripts/e2e-v063.mjs && node scripts/e2e-v063b.mjs && node scripts/e2e-v07a.mjs && node scripts/e2e-v07b.mjs && node scripts/e2e-v07c.mjs && node scripts/e2e-v071.mjs && node scripts/e2e-v072.mjs && node scripts/e2e-v073.mjs && node scripts/e2e-tooltip.mjs && node scripts/e2e-v074.mjs && node scripts/e2e-v075.mjs && node scripts/e2e-v076.mjs && node scripts/e2e-v077.mjs && node scripts/e2e-v078.mjs && node scripts/e2e-v078b.mjs && node scripts/e2e-v079.mjs && node scripts/e2e-v079b.mjs && node scripts/e2e-v0710.mjs && node scripts/e2e-v0710b.mjs && node scripts/e2e-v0711.mjs && node scripts/e2e-v0711b.mjs && node scripts/e2e-v0714.mjs && node scripts/e2e-v0715.mjs && node scripts/e2e-v0716.mjs && node scripts/e2e-v0717.mjs && node scripts/e2e-v0718.mjs && node scripts/e2e-v0719.mjs && node scripts/e2e-v0720.mjs && node scripts/e2e-v0721.mjs && node scripts/e2e-v0722.mjs && node scripts/e2e-v0723.mjs && node scripts/e2e-v0724.mjs && node scripts/e2e-v0724b.mjs",
+    "test:mcp": "node scripts/test-mcp.mjs && node scripts/test-mcp-link.mjs",
+    "test": "npm run typecheck && npm run test:kernel",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build",
+    "test:desktop": "tsx scripts/desktop-smoke.ts"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-jp": "^5.3.1",
+    "@fontsource/roboto": "^5.3.0",
+    "@material/material-color-utilities": "^0.4.0",
+    "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/plugin-dialog": "^2.8.4",
+    "material-symbols": "^0.48.3",
+    "mp4-muxer": "^5.2.2",
+    "opentype.js": "^2.0.0",
+    "replicad": "^1.2.1",
+    "replicad-opencascadejs": "^1.2.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@tauri-apps/cli": "^2.12.4",
+    "@types/three": "^0.187.0",
+    "@types/ws": "^8.5.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.7",
+    "ws": "^8.18.0"
+  }
+}
