@@ -4,6 +4,15 @@
 
 SOLIDWORKS / Autodesk Fusion と同じ考え方で 3D モデルを作りながら、機能や用語を学べるパラメトリック CAD です。
 
+![カタチラボの画面：取り付けブラケットのサンプルと、フィーチャーツリー・学習パネル](docs/images/screenshot.png)
+
+- スケッチ（拘束と寸法）→ 押し出し・回転・フィレット・シェルなどのフィーチャー → アセンブリ（合致・干渉チェック・モーション）→ 図面、までひととおりそろっています
+- 用語辞典・操作に合わせた解説・自動判定つきのチュートリアル・自動採点の演習問題で、CAD の考え方を学べます
+- 3D プリント向けの書き出し（STL・3MF）、STEP の読み込み・書き出し、AI（Claude Code など）から操作する MCP サーバーつき
+- 紹介動画（30 秒）：[katachi-lab-promo-30s.mp4](branding-proposals/promo/video/katachi-lab-promo-30s.mp4)
+
+> **English:** KatachiLab is a parametric 3D CAD for learning, with a Japanese UI. It covers constrained sketches, features (extrude, revolve, fillet, shell, holes, patterns, sheet metal, gears), assemblies with mates, motion and interference checks, and 2D drawings, built on OpenCascade (replicad) and Three.js. A glossary, guided tutorials and auto-graded exercises, with commands mapped to their SOLIDWORKS / Fusion names. Try it in the browser at https://dogken.github.io/katachi-lab/ or install the Windows app from [Releases](https://github.com/dogken/katachi-lab/releases/latest). MIT licensed.
+
 ## ブラウザですぐ試す
 
 インストールしなくても、**https://dogken.github.io/katachi-lab/** を開くだけで使えます（Chrome・Edge がおすすめ。上書き保存などのファイル操作が使えます）。
