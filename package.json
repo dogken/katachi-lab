@@ -1,6 +1,6 @@
 {
   "name": "katachi-lab",
-  "version": "0.7.25",
+  "version": "0.7.26",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -16,7 +16,9 @@
     "test": "npm run typecheck && npm run test:kernel",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
-    "test:desktop": "tsx scripts/desktop-smoke.ts"
+    "desktop:release": "tsx scripts/desktop-release.ts",
+    "test:desktop": "tsx scripts/desktop-smoke.ts",
+    "test:update": "tsx scripts/desktop-update-test.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans-jp": "^5.3.1",
@@ -24,6 +26,8 @@
     "@material/material-color-utilities": "^0.4.0",
     "@tauri-apps/api": "^2.12.4",
     "@tauri-apps/plugin-dialog": "^2.8.4",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "material-symbols": "^0.48.3",
     "mp4-muxer": "^5.2.2",
     "opentype.js": "^2.0.0",

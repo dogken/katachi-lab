@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "カタチラボ",
   "mainBinaryName": "katachi-lab",
-  "version": "0.7.25",
+  "version": "0.7.26",
   "identifier": "com.dogken.katachilab",
   "build": {
     "frontendDist": "../dist",
@@ -59,6 +59,15 @@
         "installMode": "currentUser",
         "languages": ["Japanese"],
         "displayLanguageSelector": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEMxQUYwODFEQUI5NTEyMkYKUldRdkVwV3JIUWl2d2VuTXNUZXBQSUpsbyttUXVKL2ROSGNKRXJjYkxTckYxSExnZ3NRR3NJY0sK",
+      "endpoints": ["https://github.com/dogken/katachi-lab/releases/latest/download/latest.json"],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

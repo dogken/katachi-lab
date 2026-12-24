@@ -4,6 +4,7 @@ import { onRefPlane, refPlaneDef } from "../kernel/refplane";
 import { newDocument, store, type StoreSnapshot } from "../model/store";
 import { linkSketchPlanes } from "../kernel/refplane";
 import { installErrorLog, reportDialog } from "./report";
+import { checkAtStartup, checkNow } from "./update";
 import type { CadDocument, EqCurve, Feature, FaceInfo, PlaneDef, SketchFeature, Vec3 } from "../model/types";
 import { EQ_MAX_N, EQ_MIN_N, sampleEqCurve } from "../sketch/eqcurve";
 import { evalExpr, fmt, setExprVariables, SketchEditor, TOOL_INFO, type SketchTool } from "../sketch/editor";
@@ -323,6 +324,17 @@ export class App {
     this.renderAll();
     startupReady();
     if (isDesktop) await this.desktopStartup(files, !saved && !localStorage.getItem("welcomed"));
+    // デスクトップ版：新しい版があれば知らせる（テストで動かしているときは確かめない）
+    if (isDesktop && !navigator.webdriver && !localStorage.getItem("katachi-no-update-check")) checkAtStartup(() => this.anyUnsaved());
+  }
+
+  /** 保存していない変更が、どこかのタブ（パーツ・アセンブリ）にあるか */
+  anyUnsaved() {
+    return store.dirty || this.tabs.some((t) => t.id !== this.activeTab && !!t.snap?.dirty) || !!this.asm?.dirty;
+  }
+  /** 新しい版があるか確かめる（メニュー・コマンド検索から） */
+  checkUpdate() {
+    return checkNow(() => this.anyUnsaved());
   }
 
   /** デスクトップ版：ダブルクリックで開いたファイルを読み込む／閉じる前に確認 */
@@ -2720,6 +2732,7 @@ export class App {
       { label: "DXF（レーザー加工用の 2D 図面）", icon: "polyline", action: () => this.exportDxf() },
       { sep: true },
       { label: "サンプルを開く", icon: "category", action: () => this.loadSample() },
+      ...(isDesktop ? [{ label: "アップデートを確認", icon: "system_update_alt", action: () => void this.checkUpdate() }] : []),
     ]);
   }
 
@@ -4179,6 +4192,7 @@ export class App {
     if (this.mode !== "assembly") {
       out.push({ label: "再構築", sub: "ファイル：履歴を先頭から計算し直して、形を描き直す（Ctrl+B）", icon: "refresh", kind: "cmd", keywords: "rebuild regenerate 再生成 リジェネレート すべてを計算 さいこうちく", run: () => void this.forceRebuild() });
       out.push({ label: "ファイルから読み直す", sub: "ファイル：ほかのアプリで変えたファイルの中身にする", icon: "sync", kind: "cmd", keywords: "reload revert 再読み込み 読み込み直す", disabled: !this.fileHandle, why: "ファイルに保存していません", run: () => void this.reloadFile() });
+      out.push({ label: "アップデートを確認", sub: "ファイル：新しい版があれば、ダウンロードして入れる（デスクトップ版）", icon: "system_update_alt", kind: "cmd", keywords: "update upgrade 更新 新しい版 バージョン あっぷでーと", run: () => void this.checkUpdate() });
       for (const f of store.doc.features)
         out.push({ label: `${f.name} を編集`, sub: `フィーチャーツリー（${term(FEATURE_TERM[f.type])?.term ?? f.type}）`, icon: FEATURE_ICON[f.type], kind: "feature", keywords: `${f.name} ${aka(FEATURE_TERM[f.type])}`, run: () => this.editFeature(f.id) });
       for (const p of listParams(store.doc)) {

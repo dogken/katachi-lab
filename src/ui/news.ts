@@ -8,6 +8,16 @@ export interface NewsItem {
 
 export const NEWS: NewsItem[] = [
   {
+    version: "0.7.26",
+    date: "2026-12-24",
+    title: "アプリの中でアップデート",
+    items: [
+      "デスクトップ版：起動したときに新しい版があれば知らせ、「更新する」でダウンロード・インストールして開き直す（更新のファイルは署名を確かめてから入れる）",
+      "ファイルメニューとコマンド検索に「アップデートを確認」を追加",
+      "カタチラボを公開しました（MIT ライセンス）：https://github.com/dogken/katachi-lab",
+    ],
+  },
+  {
     version: "0.7.25",
     date: "2026-12-12",
     title: "接している図形の押し出し・カットの直し",

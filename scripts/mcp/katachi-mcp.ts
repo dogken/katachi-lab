@@ -22,7 +22,7 @@ import { to3mf, toGlb, toObj } from "../../src/model/meshexport";
 import { ASM_TOOLS, AsmSession } from "./asm-tools";
 import type { AsmDocument } from "../../src/model/assembly";
 
-const VERSION = "0.7.25";
+const VERSION = "0.7.26";
 const PORT = Number(process.env.KATACHI_PORT ?? 47321);
 const log = (...a: unknown[]) => process.stderr.write(`[katachi-mcp] ${a.map(String).join(" ")}\n`);
 

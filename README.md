@@ -36,7 +36,9 @@ npm run dev        # http://localhost:5173/ を開く
 
 `src-tauri/` に Tauri 2 のデスクトップ版があります。画面と形状計算は Web 版と同じで、Rust 側はファイルの読み書きと起動時のファイル受け取りだけを担当します。
 
-- インストーラーを作る：`npm run desktop:build` → `src-tauri/target/release/bundle/nsis/カタチラボ_<版>_x64-setup.exe`（配布は GitHub の Releases に置く）
+- インストーラーを作る：`npm run desktop:build` → `src-tauri/target/release/bundle/nsis/カタチラボ_<版>_x64-setup.exe`
+- 配布用を作る：`npm run desktop:release` → `installer/KatachiLab_<版>_x64-setup.exe` と `installer/latest.json`。この 2 つを GitHub の Releases に添付すると、入っているアプリが起動したときに新しい版を見つけて、アプリの中で更新できる（更新のファイルは署名で確かめる。署名の秘密鍵は `~/.tauri/katachi-lab.key`、リポジトリには入れない）
+- 更新の動作確認：`npm run desktop:release -- --endpoint http://127.0.0.1:47555/latest.json` のあと `npm run test:update`（終わったら `npm run desktop:release` で作り直す）
 - 開発中にアプリの窓で動かす：`npm run desktop:dev`
 - 動作確認（ビルド後）：`npm run test:desktop`
 - 必要なもの：Rust（rustup）、Visual Studio Build Tools（C++）、WebView2（Windows 11 は標準）
