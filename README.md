@@ -1,5 +1,7 @@
 # カタチラボ
 
+[![テスト](https://github.com/dogken/katachi-lab/actions/workflows/test.yml/badge.svg)](https://github.com/dogken/katachi-lab/actions/workflows/test.yml) [![最新の版](https://img.shields.io/github/v/release/dogken/katachi-lab?label=%E6%9C%80%E6%96%B0%E3%81%AE%E7%89%88)](https://github.com/dogken/katachi-lab/releases/latest) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 SOLIDWORKS / Autodesk Fusion と同じ考え方で 3D モデルを作りながら、機能や用語を学べるパラメトリック CAD です。
 
 ## ブラウザですぐ試す
