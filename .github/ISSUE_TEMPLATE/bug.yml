@@ -1,0 +1,44 @@
+name: 不具合の報告
+description: うまく動かない・おかしな形になる・エラーが出る
+title: "[不具合] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        報告ありがとうございます。アプリの「不具合・要望を報告」（上のバーの虫のボタン）で保存した **画面の写真（.png）と記録（.json）** を、下の欄にドラッグして添付してもらえると、原因を見つけやすくなります。
+        記録には、いま開いているモデルのデータが入ります。公開してよいものだけを添付してください。
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きましたか？
+      description: 期待していたことと、実際に起きたこと
+      placeholder: 例：スケッチで円を描いたあと、寸法を付けようとしたら数字が出なかった
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現する手順（わかれば）
+      placeholder: |
+        1. 新しいパーツを作る
+        2. 正面にスケッチして、円を描く
+        3. スマート寸法で円をクリックする
+  - type: input
+    id: version
+    attributes:
+      label: カタチラボの版
+      description: ホーム画面の「v0.7.xx」
+      placeholder: 例：0.7.27
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 使っているもの
+      placeholder: 例：デスクトップ版（Windows 11）／ブラウザ版（Chrome）
+  - type: textarea
+    id: files
+    attributes:
+      label: 写真・記録・モデル
+      description: アプリで保存した .png と .json、困っている .mcad などをドラッグして添付

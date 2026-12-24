@@ -1,6 +1,6 @@
 [package]
 name = "katachi-lab"
-version = "0.7.26"
+version = "0.7.27"
 description = "カタチラボ：学びながら使えるパラメトリック 3D CAD（デスクトップ版）"
 authors = ["dogken"]
 license = "MIT"
@@ -23,6 +23,7 @@ tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+tauri-plugin-opener = "2"
 
 [profile.release]
 # 配布用：サイズを小さく

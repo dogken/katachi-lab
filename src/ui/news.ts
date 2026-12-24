@@ -8,6 +8,17 @@ export interface NewsItem {
 
 export const NEWS: NewsItem[] = [
   {
+    version: "0.7.27",
+    date: "2026-12-24",
+    title: "不具合・要望を GitHub で報告",
+    items: [
+      "「不具合・要望を報告」に「保存して GitHub で報告」を追加：写真と記録を保存してから、書いた内容と版を入れた GitHub の報告ページを開く（ファイルはページにドラッグして添付）",
+      "GitHub に不具合・要望のひな形を用意（https://github.com/dogken/katachi-lab/issues）",
+      "配る exe に、作ったパソコンのフォルダ名が入らないようにした",
+      "ブラウザ版を公開：https://dogken.github.io/katachi-lab/",
+    ],
+  },
+  {
     version: "0.7.26",
     date: "2026-12-24",
     title: "アプリの中でアップデート",

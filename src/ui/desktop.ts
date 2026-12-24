@@ -103,3 +103,11 @@ export async function setWindowTitle(title: string) {
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
   await getCurrentWindow().setTitle(title).catch(() => {});
 }
+
+/** インターネットのページを、ふだん使っているブラウザで開く（デスクトップ版は opener プラグイン、ブラウザ版は新しいタブ） */
+export async function openExternal(url: string): Promise<void> {
+  if (isDesktop) {
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    await openUrl(url);
+  } else window.open(url, "_blank", "noopener");
+}

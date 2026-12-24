@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "カタチラボ",
   "mainBinaryName": "katachi-lab",
-  "version": "0.7.26",
+  "version": "0.7.27",
   "identifier": "com.dogken.katachilab",
   "build": {
     "frontendDist": "../dist",

@@ -1,0 +1,22 @@
+name: 要望
+description: こんな機能がほしい・ここが使いにくい
+title: "[要望] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: ほしいこと・困っていること
+      placeholder: 例：穴ウィザードで、M14 以上のねじも選びたい
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 何を作ろうとしていましたか？（わかれば）
+      description: 使う場面がわかると、作り方を考えやすくなります
+  - type: textarea
+    id: other
+    attributes:
+      label: ほかの CAD ではどうなっていますか？（わかれば）
+      placeholder: 例：SOLIDWORKS の「〇〇」のような機能

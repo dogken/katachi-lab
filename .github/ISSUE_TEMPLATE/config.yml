@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: ブラウザ版で試す
+    url: https://dogken.github.io/katachi-lab/
+    about: インストールしなくても、ブラウザでカタチラボを使えます

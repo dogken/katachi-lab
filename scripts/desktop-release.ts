@@ -25,7 +25,10 @@ const endpoint = arg("--endpoint");
 const config: Record<string, unknown> = { bundle: { createUpdaterArtifacts: true } };
 if (endpoint) config.plugins = { updater: { endpoints: [endpoint], dangerousInsecureTransportProtocol: endpoint.startsWith("http:") } };
 
-const env = { ...process.env, TAURI_SIGNING_PRIVATE_KEY: fs.readFileSync(keyPath, "utf8"), TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? "" };
+// Rust は、エラーの文のためにソースの場所を exe に残す。配る exe に、このパソコンのフォルダ（ユーザー名）が入らないように、
+// ホームフォルダは ~、プロジェクトは . に置き換える（区切りは 0x1f）
+const rustflags = [process.env.CARGO_ENCODED_RUSTFLAGS, `--remap-path-prefix=${os.homedir()}=~`, `--remap-path-prefix=${root}=.`].filter(Boolean).join("\x1f");
+const env = { ...process.env, CARGO_ENCODED_RUSTFLAGS: rustflags, TAURI_SIGNING_PRIVATE_KEY: fs.readFileSync(keyPath, "utf8"), TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? "" };
 const cfgFile = path.join(os.tmpdir(), `katachi-release-${process.pid}.json`);
 fs.writeFileSync(cfgFile, JSON.stringify(config));
 try {
@@ -39,6 +42,14 @@ const built = fs.readdirSync(nsis).find((f) => f.endsWith(`_${version}_x64-setup
 if (!built || !fs.existsSync(path.join(nsis, built + ".sig"))) {
   console.error("インストーラーか署名（.sig）が見つかりません");
   process.exit(1);
+}
+// 配る前に、ユーザー名の入ったフォルダが残っていないか確かめる
+const user = path.basename(os.homedir());
+for (const f of [path.join(root, "src-tauri", "target", "release", "katachi-lab.exe"), path.join(nsis, built)]) {
+  if (fs.readFileSync(f).includes(Buffer.from(`\\${user}\\`))) {
+    console.error(`${path.basename(f)} に、このパソコンのフォルダ（${user}）が残っています。配らないでください。`);
+    process.exit(1);
+  }
 }
 const name = `KatachiLab_${version}_x64-setup.exe`;
 const outDir = path.join(root, "installer");
